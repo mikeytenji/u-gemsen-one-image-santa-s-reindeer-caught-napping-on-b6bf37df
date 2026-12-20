@@ -31,6 +31,11 @@ const outputDir: string =
 // Validate the artwork before copying: real PNG signature, exactly
 // 1024x1024 from the IHDR chunk, and within the 1 MiB size limit.
 const bytes: Buffer = readFileSync(source);
+if (bytes.length < 24) {
+  throw new Error(
+    "entry.png is too short to contain a PNG IHDR header: " + bytes.length + " bytes",
+  );
+}
 const pngSignature: number[] = [137, 80, 78, 71, 13, 10, 26, 10];
 const signatureOk: boolean = pngSignature.every(
   (value: number, index: number) => bytes[index] === value,
@@ -47,6 +52,9 @@ if (bytes.length > 1024 * 1024) {
   throw new Error("entry.png exceeds 1 MiB: " + bytes.length + " bytes");
 }
 
+if (existsSync(outputDir) && !statSync(outputDir).isDirectory()) {
+  throw new Error("output directory path exists but is not a directory: " + outputDir);
+}
 mkdirSync(outputDir, { recursive: true });
 const destination: string = join(outputDir, "entry.png");
 copyFileSync(source, destination);
